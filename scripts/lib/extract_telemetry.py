@@ -173,6 +173,8 @@ def main():
                 continue
             info = all_vectors[vid]
             vehicle_id = extract_vehicle_id(info["module"])
+            if vehicle_id is None:
+                continue
             col_name = matching_vids[vid]
             key = (sim_time, vehicle_id)
             samples[key][col_name] = value

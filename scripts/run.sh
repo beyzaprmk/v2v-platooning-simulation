@@ -133,7 +133,9 @@ if [ "$opp_status" -eq 0 ] && ! ls "$out_dir"/*.sca >/dev/null 2>&1; then
 fi
 
 # --- Extract structured telemetry (if requested) ---
-all_telemetry=("${required_telemetry[@]+"${required_telemetry[@]}"}" "${optional_telemetry[@]+"${optional_telemetry[@]}"}")
+all_telemetry=()
+[ "${#required_telemetry[@]}" -gt 0 ] && all_telemetry+=("${required_telemetry[@]}")
+[ "${#optional_telemetry[@]}" -gt 0 ] && all_telemetry+=("${optional_telemetry[@]}")
 if [ "${#all_telemetry[@]}" -gt 0 ] && [ "$opp_status" -eq 0 ]; then
     python3 "$REPO_ROOT/scripts/lib/extract_telemetry.py" \
         "$out_dir" "$run_id" "$scenario_id" "${all_telemetry[@]}" || \

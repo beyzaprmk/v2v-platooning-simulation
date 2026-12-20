@@ -191,12 +191,12 @@ def main():
     print(f"contract_version={cv}")
     for k, v in parameters.items():
         print(f"param:{k}={v}")
-    for a in required_artifact_types:
-        print(f"evidence_required_artifact:{a}")
-    for t in required_telemetry:
-        print(f"evidence_required_telemetry:{t}")
-    for t in optional_telemetry:
-        print(f"evidence_optional_telemetry:{t}")
+    for i, a in enumerate(required_artifact_types):
+        print(f"evidence_required_artifact:{i}={a}")
+    for i, t in enumerate(required_telemetry):
+        print(f"evidence_required_telemetry:{i}={t}")
+    for i, t in enumerate(optional_telemetry):
+        print(f"evidence_optional_telemetry:{i}={t}")
 
 
 if __name__ == "__main__":
