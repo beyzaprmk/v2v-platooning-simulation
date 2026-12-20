@@ -1,0 +1,11 @@
+# Default output location of scripts/run.sh (experiment data does not belong in Git)
+/results/
+
+# OMNeT++ outputs of manual runs inside a scenario directory
+omnetpp/simulations/*/results/
+*.vec
+*.vci
+*.sca
+*.elog
+
+.DS_Store
