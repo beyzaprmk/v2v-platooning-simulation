@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and validate the simulation.
+# Build and validate a simulation configuration.
 #
 # This milestone uses the controllers, protocols and applications compiled
 # into the installed Plexe 3.2 and Veins 5.3.1 libraries; the repository has no
@@ -11,13 +11,43 @@
 #      expands to the expected number of runs.
 # Any failure stops the script with a non-zero exit status.
 #
-# Usage: scripts/build.sh [SCENARIO_ID]     (default: all known scenarios)
+# Usage:
+#   scripts/build.sh --request <execution_request.json>
+#   scripts/build.sh --ini-file <path> --config <name>
 set -euo pipefail
 
 # shellcheck source=lib/common.sh
 source "$(dirname "$0")/lib/common.sh"
 
-scenarios="${1:-$KNOWN_SCENARIOS}"
+request_file=""
+ini_file=""
+config_name=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --request)    request_file="${2:?--request needs a value}"; shift 2 ;;
+        --ini-file)   ini_file="${2:?--ini-file needs a value}"; shift 2 ;;
+        --config)     config_name="${2:?--config needs a value}"; shift 2 ;;
+        -h|--help)    sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) die "unknown argument '$1' (see --help)" ;;
+    esac
+done
+
+if [ -n "$request_file" ]; then
+    [ -f "$request_file" ] || die "request file not found: '$request_file'"
+    while IFS='=' read -r key value; do
+        case "$key" in
+            ini_file)     ini_file="$value" ;;
+            config_name)  config_name="$value" ;;
+        esac
+    done < <(python3 "$REPO_ROOT/scripts/lib/parse_request.py" "$request_file" "$REPO_ROOT")
+fi
+
+[ -n "$ini_file" ] || die "no ini file specified (use --request or --ini-file + --config)"
+[ -n "$config_name" ] || die "no config name specified (use --request or --ini-file + --config)"
+[ -f "$REPO_ROOT/$ini_file" ] || die "$ini_file not found"
+
+sim_dir="$REPO_ROOT/$(dirname "$ini_file")"
 
 log "step 1/2: toolchain check"
 if ! "$REPO_ROOT/scripts/environment_check.sh"; then
@@ -26,22 +56,13 @@ if ! "$REPO_ROOT/scripts/environment_check.sh"; then
 fi
 setup_toolchain_env || die "cannot set up SUMO/OMNeT++ environment"
 
-for scn in $scenarios; do
-    scn_dir="$(scenario_dir "$scn")" || die "unknown scenario '$scn' (known: $KNOWN_SCENARIOS)"
-    cfg="$(scenario_config "$scn")"
-    log "step 2/2: validating $scn ($scn_dir, config $cfg)"
-    [ -f "$REPO_ROOT/$scn_dir/omnetpp.ini" ] || die "$scn_dir/omnetpp.ini not found"
-
-    # -q numruns loads libraries, NED types and the ini file; errors in any of
-    # them make opp_run exit non-zero.
-    out="$(cd "$REPO_ROOT/$scn_dir" && opp_run_plexe -u Cmdenv -c "$cfg" -q numruns 2>&1)" \
-        || { echo "$out" >&2; die "opp_run could not load $scn"; }
-    n="$(echo "$out" | sed -n 's/^Number of runs: \([0-9][0-9]*\)$/\1/p' | tail -n 1)"
-    [ "$n" = "1" ] || { echo "$out" >&2; die "$scn: expected 1 run per repetition, got '${n:-none}'"; }
-    # Show the iteration variables of the selected run.
-    (cd "$REPO_ROOT/$scn_dir" && opp_run_plexe -u Cmdenv -c "$cfg" -q runs 2>&1 | grep -E '^Run [0-9]+:') >&2 \
-        || die "$scn: could not list runs"
-    log "$scn: ok (libraries, NED and ini load; 1 run)"
-done
+log "step 2/2: validating $config_name ($ini_file)"
+out="$(cd "$sim_dir" && opp_run_plexe -u Cmdenv -c "$config_name" -q numruns 2>&1)" \
+    || { echo "$out" >&2; die "opp_run could not load config '$config_name' from $ini_file"; }
+n="$(echo "$out" | sed -n 's/^Number of runs: \([0-9][0-9]*\)$/\1/p' | tail -n 1)"
+[ "$n" = "1" ] || { echo "$out" >&2; die "$config_name: expected 1 run per repetition, got '${n:-none}'"; }
+(cd "$sim_dir" && opp_run_plexe -u Cmdenv -c "$config_name" -q runs 2>&1 | grep -E '^Run [0-9]+:') >&2 \
+    || die "$config_name: could not list runs"
+log "$config_name: ok (libraries, NED and ini load; 1 run)"
 
 log "build/validation succeeded"

@@ -3,13 +3,13 @@
 #
 # Usage:
 #   scripts/clean.sh            remove OMNeT++ files that a manual run started
-#                               in a scenario directory may leave behind
+#                               in a simulation directory may leave behind
 #                               (results/ and *.log there)
 #   scripts/clean.sh --results  additionally delete <repo>/results/, the default
-#                               output location of scripts/run.sh
+#                               output location of earlier scripts/run.sh runs
 #
-# Output directories given with run.sh --output-dir outside the repository are
-# never touched.
+# Output directories given with run.sh --request (output_dir in the request)
+# outside the repository are never touched.
 set -euo pipefail
 
 # shellcheck source=lib/common.sh
@@ -22,8 +22,9 @@ case "${1:-}" in
     *) die "unknown argument '$1' (usage: clean.sh [--results])" ;;
 esac
 
-for scn in $KNOWN_SCENARIOS; do
-    d="$REPO_ROOT/$(scenario_dir "$scn")"
+# Clean all simulation directories under omnetpp/simulations/
+for d in "$REPO_ROOT"/omnetpp/simulations/*/; do
+    [ -d "$d" ] || continue
     [ -d "$d/results" ] && { log "removing $d/results"; rm -rf "$d/results"; }
     find "$d" -maxdepth 1 -name '*.log' -type f -print -delete
 done

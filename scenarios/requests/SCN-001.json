@@ -1,0 +1,19 @@
+{
+  "contract_id": "MSC-IC-001",
+  "contract_version": "1.0.0",
+  "run_id": "SCN-001-seed0",
+  "scenario_id": "SCN-001",
+  "seed": 0,
+  "execution_mode": "headless",
+  "simulation": {
+    "ini_file": "omnetpp/simulations/baseline_cacc/omnetpp.ini",
+    "config_name": "BaselineCACC",
+    "parameters": {}
+  },
+  "output_dir": "/tmp/v2v-runs/SCN-001-seed0",
+  "evidence": {
+    "required_artifact_types": ["omnetpp_vector", "omnetpp_scalar"],
+    "required_telemetry_groups": [],
+    "optional_telemetry_groups": ["vehicle_state"]
+  }
+}

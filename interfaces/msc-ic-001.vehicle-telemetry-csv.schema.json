@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:v2v-msc-ic-001:1.0.0:vehicle_telemetry_csv",
+  "title": "MSC-IC-001 Vehicle Telemetry CSV Contract",
+  "description": "Reusable telemetry column group definitions for Simulation CSV outputs (MSC-IC-001 v1.0.0). Scenarios declare applicable groups rather than requiring every scenario to emit identical columns.",
+  "x-contract-id": "MSC-IC-001",
+  "x-contract-version": "1.0.0",
+  "type": "object",
+  "required": ["base_columns", "telemetry_groups"],
+  "properties": {
+    "base_columns": {
+      "type": "array",
+      "const": ["run_id", "simulation_time", "vehicle_id"]
+    },
+    "telemetry_groups": {
+      "type": "object",
+      "properties": {
+        "vehicle_state": {
+          "type": "array",
+          "const": ["x", "y", "speed", "acceleration", "lane", "actual_gap"]
+        },
+        "cacc_control": {
+          "type": "array",
+          "const": ["desired_gap", "actual_gap", "speed_error", "controller_output", "control_mode"]
+        },
+        "actuator": {
+          "type": "array",
+          "const": ["commanded_acceleration", "actual_acceleration"]
+        },
+        "safety": {
+          "type": "array",
+          "const": ["ttc", "actual_gap"]
+        }
+      }
+    }
+  }
+}

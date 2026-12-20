@@ -184,7 +184,7 @@ For the beacon these quantities exist (§7). For CAM they depend on D3/D4.
 Neither is recorded today. PDR, latency and jitter are **not** implemented
 (§7).
 
-## 5. Low-pass filtering (LPF-CACC): filter **Implemented + Unit tested**, integration **Designed**, **Blocked**
+## 5. Low-pass filtering (LPF-CACC): filter **Implemented + Unit tested**, integration **Designed**, **Blocked** (ADR-WP3-008)
 
 Approved by ADR-WP3-003: filter **only** the cooperative acceleration
 received from the immediate front vehicle. D2 is closed.
@@ -244,32 +244,85 @@ are unaffected by construction. Configuration: one NED parameter `lpfTauF`
 (unit s) **with no default**, so a run that selects the LPF app without
 setting `tau_f` fails at load time instead of using an invented value.
 
-**Consequence for vehicle 1 (D22):** its front vehicle is the leader. Under
-the ADR text, its `frontControllerAcceleration` (weight α1) is filtered and its
-`leaderControllerAcceleration` (weight α2), from the same beacon, is not. This
-follows the decision ("filter the front signal, not the leader signal"), but
-please confirm it is the intended reading.
+**Vehicle 1 (ADR-WP3-003 as amended in v2, D22 closed):** its front vehicle
+is the leader. Its `frontControllerAcceleration` (weight α1) is filtered. Its
+`leaderControllerAcceleration` (weight α2), from the same beacon, is not. The
+two are independent in the existing implementation:
 
-### 5.3 Unresolved policies (no policy chosen here)
+- separate CC-model variables, written by separate TraCI keys
+  (`PAR_PRECEDING_SPEED_AND_ACCELERATION`, `PAR_LEADER_SPEED_AND_ACCELERATION`);
+- separate calls in `onPlatoonBeacon`, so no shared storage has to be split.
 
-| # | Question | Facts from the implementation |
+Probe T10: vehicle 1 received 589 leader beacons, each with both the
+"is front" and "is leader" conditions true.
+
+**Subclass feasibility (T10):** a `SimplePlatooningApp` subclass that only
+observes `onPlatoonBeacon` and then calls the base method reproduces SCN-001's
+`.vec` data exactly. Overriding at this point therefore does not by itself
+change behaviour.
+
+### 5.3 Timestamps, validation and unresolved policies
+
+**Timestamps available for one beacon (no new field needed):**
+
+| Timestamp | Where | Meaning | Measured in SCN-001 seed 0 (probe T10, 32 970 receptions) |
+|---|---|---|---|
+| `pb.time` (payload field) | `createBeacon` ← `getVehicleData` ← CC model `STEPS2TIME(currentTimeStep)` | SUMO time of the vehicle state that holds the transmitted `controllerAcceleration`: the **sampling instant** | consecutive beacons of a sender: exactly 0.100 s apart |
+| creation time (`cMessage::getCreationTime`) | set in `createBeacon`, preserved by `dup()` (`cmessage.cc:206`) | OMNeT++ time at which Plexe read the state and built the beacon | 3.2–9.3 ms after `pb.time`; consecutive beacons exactly 0.100 s apart |
+| MAC transmission start | Veins `Mac1609_4` (eventlog `BS` of the frame) | channel access after EDCA backoff | not carried in the message; not available at the receiver |
+| receive time | `simTime()` in the app | delivery to the app | 0.313–0.735 ms after creation |
+| `cMessage::getSendingTime()` at the app | last hop, protocol → app | the dispatch event inside the receiver | not a sender-side time |
+
+The "send time" that exists at the receiver is the creation time. The
+timestamp of the sampled value is `pb.time`. In SCN-001 the two give the same
+Δt (0.100 s). They would differ only if the beacon interval were not a
+multiple of the SUMO step. **Proposed (P-WP3-001):** `Δt = pb.time[k] − pb.time[k−1]`.
+
+**Validation that already exists (reused, not duplicated):**
+- `BaseProtocol::isDuplicated` drops every beacon with `seq ≤ last accepted
+  seq` of its sender. That covers duplicates and out-of-order beacons, before
+  any app.
+- The hook `duplicatedMessageReceived` lets them be counted.
+- `knownBeacons` tracks the last sequence number per sender.
+- Frame-kind dispatch is in `BaseProtocol::handleLowerMsg`.
+
+Probe T10: no gaps and no non-increasing sequence numbers in SCN-001.
+Because accepted beacons of a sender have strictly increasing `seq` and
+non-decreasing `pb.time` (0.1 s period > 0.01 s step), Δt > 0 always holds
+for P-WP3-001. The filter's rejection of `Δt ≤ 0` can only trigger if the
+beacon interval falls below the SUMO step.
+
+**Gap: no freshness check.** Nothing in Plexe or the CC model limits the age
+of cooperative data (§8.1). The smallest extension uses existing data:
+age = `simTime() − pb.time` (P-WP3-003). The limit value is Pending
+(ADR-WP3-008).
+
+| # | Question | Status |
 |---|---|---|
-| D1 | `tau_f` candidate values and source | none in the repository |
-| D14 | Which `Δt` the filter uses: (a) the difference of the beacon `time` field (the sender's SUMO state time) between consecutive accepted front beacons; (b) the difference of receive times; (c) the nominal `beaconingInterval` | Front beacons are event-driven, nominally 0.1 s apart (`prot.beaconingInterval`). After losses the gap is a multiple of that. (a) is monotonic per sender. (b) includes MAC access time. (c) ignores gaps. The approved equation is compatible with all three; only (a)/(b) reflect actual sampling |
-| D15 | Initialization of `a_f` (e.g. the first accepted value, or 0) | CACC outputs 0 until both a leader and a front beacon have been received (`caccInitialized`, never reset) |
-| D16 | When the filter state is reset: front vehicle change, after an outage, on fallback/recovery | `frontId` is constant in WP3 scenarios (changes only in WP4 maneuvers) |
-| D17 | Missing, stale, duplicate and out-of-order messages | Duplicates and out-of-order beacons (`seq ≤ last`) are **dropped by `BaseProtocol::isDuplicated` before the app**, so the filter never sees them. Missing beacon: no call, and the CC model holds the last value (ZOH). "Stale" has no definition or threshold |
-| — | Filter behaviour in ACC_ACTIVE and on CACC_RECOVERY | ACC does not read the cooperative input. Whether the filter keeps running, freezes or is re-initialized on recovery is part of D16/D19 |
+| D1 | `tau_f` candidate values and source | Pending (ADR-WP3-008) |
+| D14 | Δt source | **Proposed:** P-WP3-001 |
+| D15 | Message-validity policy (freshness limit) | **Proposed** rule P-WP3-003; limit Pending |
+| D16 | Filter initialization and reset (front vehicle change, outage, fallback/recovery) | Pending (ADR-WP3-008). Fact: `frontId` is constant in WP3 scenarios; CACC outputs 0 until both a leader and a front beacon arrive (`caccInitialized`, never reset) |
+| D17 | Missing and stale messages | Missing: no call, and the CC model holds the last value (ZOH) — existing behaviour. Stale: P-WP3-003. Duplicate/out-of-order: handled by Plexe |
 
-### 5.4 What exists now
+### 5.4 Filter lifecycle review (`src/cacc/FirstOrderLowPassFilter.h`)
 
-`src/cacc/FirstOrderLowPassFilter.h` (header-only C++17) implements exactly
-`α = exp(−Δt/τ_f)`, `a_f[k] = α·a_f[k−1] + (1−α)·a_rx[k]`. `τ_f` is a
-required constructor argument with no default. The state needs explicit
-`initialize()`; `reset()` clears it. It rejects `τ_f ≤ 0`, `Δt ≤ 0` and
-non-finite input rather than choosing a behaviour. Every policy in §5.3 stays
-with the caller. Tests: `tests/unit/test_first_order_lpf.cc` (§11, T8). It is
-**not** compiled into the simulation, and no scenario uses it.
+| Aspect | Current behaviour | Assessment |
+|---|---|---|
+| Initialization | not initialized after construction. `initialize(a0)` sets the state; `update()` before that throws `std::logic_error` | correct. The value of `a0` is the caller's policy (D16) |
+| Reset | `reset()` clears the state; `initialize()` is required again | correct. When to reset is D16 |
+| Variable Δt | `α = exp(−Δt/τ_f)` per call; exact for any Δt > 0 (unit test: 100-step closed form) | correct for P-WP3-001 |
+| Invalid input | throws `std::invalid_argument` for `τ_f ≤ 0`, non-finite `τ_f`, `Δt ≤ 0`, non-finite `a_rx` or `a0`; the state stays unchanged | correct. Inside OMNeT++ an uncaught exception ends the run with a runtime error (fail loudly). The caller must not catch and ignore it |
+| Duplicate timestamp (Δt = 0) | rejected | cannot occur after Plexe's duplicate check under P-WP3-001 (see §5.3) |
+| Fallback interaction | none; the filter has no notion of controller mode | by design. Whether it keeps updating in ACC_ACTIVE is D16/D19. ACC does not read `frontControllerAcceleration`, so updating does not affect ACC |
+| Recovery interaction | none | re-initialization on recovery is D16/D19 |
+
+**Finding:** no defect. Minor test gap: `initialize(NaN)` is rejected in the
+code, but no unit test covers it. Smallest correction: one check in
+`test_first_order_lpf.cc`. Not added, because this task changes no code.
+
+Status: Implemented, Compiled, Unit tested (T8, re-run T11). **Not**
+integrated, and no scenario uses it.
 
 ## 6. Actuator dynamics: **Verified (existing SUMO model)**
 
@@ -310,39 +363,39 @@ source, not by a trace.
 (max deviation 2.4·10⁻⁷ from `τ/(τ+Δt)`, 1.9·10⁻⁴ from `exp(−Δt/τ)`).
 The first step gives `a = −0.15686 = α·(−8)`.
 
-## 7. Communication measurements: **Planned**
+## 7. Communication measurements: **Planned** (method demonstrated, not implemented)
 
-Available today (Plexe `BaseProtocol`): `busyTime` and `collisions` per
-second, and `leaderDelay` / `frontDelay`. The latter two are the **time
-between consecutive received beacons**. They are not latency, and they must
-not be used as latency.
+Recorded today: Plexe `BaseProtocol` vectors `busyTime` and `collisions`
+(per second), and `leaderDelay` / `frontDelay`. The last two are the **time
+between consecutive received beacons** (beacon reception interval). They are
+not latency and must not be used as latency. The Veins `Mac1609_4` scalars
+exist but are disabled by `**.scalar-recording = false`. They can be enabled
+without changing behaviour (T13, P-WP3-006).
 
-Identifiers and timestamps that exist in the beacon path:
+Identifiers and timestamps in the beacon path (details in §5.3):
 
 | Quantity | Source |
 |---|---|
 | sender id | `PlatooningBeacon.vehicleId` |
 | sequence number | `PlatooningBeacon.sequenceNumber`, per sender, +1 per beacon, from 0 |
-| send time (OMNeT++) | `cMessage::getCreationTime()` of the beacon, created in `BaseProtocol::createBeacon` at the send event |
-| state time stamp | `PlatooningBeacon.time` = SUMO vehicle-data time at creation (not a transmission time stamp) |
-| receive time | `simTime()` in `BaseProtocol::handleLowerMsg` |
+| creation time (OMNeT++) | `cMessage::getCreationTime()`, preserved through `dup()` to the receiver |
+| state time stamp | `PlatooningBeacon.time` = SUMO time of the sampled state |
+| receive time | `simTime()` at the app |
 | receiver id | receiving module's `positionHelper->getId()` |
 
-Definitions to use once per-message records exist (they do not yet):
+Definitions (P-WP3-005), demonstrated with the throwaway probe (T10):
 
 ```
 match key:  (sender_id, sequence_number) per receiver
-PDR(s→r)  = N_received(s→r, unique keys) / N_sent(s, while r present)
-latency   = t_receive − t_send                 (OMNeT++ simulation time; both on one clock)
+PDR(s→r)  = N_received(s→r, unique keys) / N_created(s, while r present)
+latency   = t_receive(app) − creationTime          (OMNeT++ simulation time)
 ```
 
-Jitter: **not defined yet** (§10, D7). Candidate estimators are the sample
-standard deviation of latency, or the RFC 3550 interarrival jitter. One must
-be selected.
-
-Out-of-order and duplicate receptions are currently discarded by
-`isDuplicated` before any application sees them. A measurement layer must
-record them before that check to tell them apart.
+SCN-001 seed 0: PDR 100 % on all 56 pairs; latency 0.313–0.735 ms (mean
+0.365 ms). Under loss, duplicates and out-of-order beacons are dropped by
+`isDuplicated` before the app. A record of them needs the
+`duplicatedMessageReceived` hook (protocol subclass), and is not needed for
+PDR. Jitter: estimator **Pending** (D7).
 
 ## 8. CACC-to-ACC fallback: **Designed** (ADR-WP3-005/006), implementation **Blocked**
 
@@ -372,24 +425,41 @@ record them before that check to tell them apart.
   dropped beacon. A protocol subclass can use it to count duplicates and
   out-of-order beacons without changing the dropping behaviour.
 
-### 8.2 Proposed supervisor (designed, not implemented)
+### 8.2 State design (designed, not implemented)
 
-One supervisor per follower, in the same project app as §5.2. Inputs: the
-accepted leader and front beacons (sender, seq, `time`, receive time) and a
-periodic self-check timer. Output: `setActiveController` and
-`setACCHeadwayTime` for **this vehicle only**, plus one logged event per state
-transition (time, vehicle id, from, to, cause).
+One supervisor per follower, in the same project app as §5.2. It acts only
+on its own vehicle (`setActiveController`, `setACCHeadwayTime`).
 
-| State | Active Plexe controller | Leaves on | Condition owner |
-|---|---|---|---|
-| `CACC_ACTIVE` | CACC | cooperative data invalid (no valid front/leader beacon within `T_v2x_timeout`, or the validity policy fails) → `FALLBACK_TRANSITION` | D8, D15 |
-| `FALLBACK_TRANSITION` | **undefined** | **undefined** → `ACC_ACTIVE` | D18 |
-| `ACC_ACTIVE` | ACC, headway `h_ACC` | first valid cooperative message → `CACC_RECOVERY` | D10, D15 |
-| `CACC_RECOVERY` | **undefined** (ACC presumably held) | `N_recovery` consecutive valid messages → `CACC_ACTIVE`; invalid message → `ACC_ACTIVE` (proposal) | ADR-WP3-006, D15, D19 |
+**Which senders to monitor (P-WP3-002, Proposed):** both the front vehicle
+and the leader. Evidence: `_cacc` reads the front speed and acceleration
+(α1, α3) and the leader speed and acceleration (α2 = 0.5, α4 = −0.1). Only the
+gap term uses the radar. With `usePrediction`, both are extrapolated with no
+time limit (`MSCFModel_CC.cpp:480–482`). For vehicle 1 they are the same
+sender.
 
-Parameters (all from configuration, none with a default):
-`T_v2x_timeout` [s], `h_ACC` [s], `N_recovery` [count]. Every one is recorded in
-the run manifest (see [../experiments/wp3-fallback.md](../experiments/wp3-fallback.md)).
+**ACC in fallback (existing behaviour, inspected):** `_acc`:
+`u = −(1/h)·(v − v_pred + λ(−d + h·v + 2))`, with radar `d` and `v_pred`,
+`λ = 0.1` and a 2 m standstill gap. In ACC mode the CC model applies
+`min(u_cc, u_acc)`. The followers' cruise set-point is `leaderSpeed + 10 m/s`
+(`SimpleScenario.cc:49`, `BrakingScenario.cc:64`), so ACC governs while a
+vehicle is ahead. A switch is a plain assignment
+(`MSCFModel_CC.cpp:999`): no reset, no bumpless transfer. `caccInitialized`
+stays true, so CACC resumes immediately from the latest data. The gap
+targets differ: CACC 5 m, ACC `2 + h_ACC·v`.
+
+| | `CACC_ACTIVE` | `FALLBACK_TRANSITION` | `ACC_ACTIVE` | `CACC_RECOVERY` |
+|---|---|---|---|---|
+| Entry | initial state (Plexe CACC after `caccInitialized`); from `CACC_RECOVERY` when the counter reaches `N_recovery` | from `CACC_ACTIVE` on timeout or validity failure | exit of `FALLBACK_TRANSITION`; from `CACC_RECOVERY` on invalid message (Pending, D19) | from `ACC_ACTIVE` on the first valid message from every monitored sender |
+| Exit | age of last accepted front **or** leader beacon > `T_v2x_timeout` (P-WP3-002/003) | **Pending (D18)** | first valid message (P-WP3-003) | counter ≥ `N_recovery` → `CACC_ACTIVE`; gap or stale → reset counter / `ACC_ACTIVE` (Pending, D19) |
+| Active controller | Plexe CACC | **Pending (D18)** | Plexe ACC, headway `h_ACC` | **Pending (D19)**; ACC is the only one not depending on the data being validated |
+| Message information | per monitored sender: `seq`, `pb.time` of the last accepted beacon (existing fields) | same | same | same + consecutive-`seq` counter (P-WP3-004) |
+| State variables | `state`, `t_last[front]`, `t_last[leader]`, `seq_last[…]`, the timeout self-message | + entry time | + entry time | + `n_valid` |
+| Command behaviour | none (Plexe drives) | **Pending (D18)**; the existing APIs allow an immediate switch only | `setACCHeadwayTime(h_ACC)` + `setActiveController(ACC)` on entry | **Pending (D19)**; on exit `setActiveController(CACC)` |
+| Failure handling | timeout self-message at `pb.time_last + T_v2x_timeout`, rescheduled on every accepted beacon: deterministic, no polling period | — | an outage persists → stay | gap or stale → see Exit |
+| Logging | one event per transition: `t`, vehicle id, from, to, cause, the triggering sender, `seq`, age; plus the existing Plexe vectors | same | same | same + `n_valid` |
+
+Parameters (configuration only, no defaults, recorded in every manifest):
+`T_v2x_timeout` [s], `h_ACC` [s], `N_recovery` [count] (ADR-WP3-006/008).
 
 ### 8.3 Why it is not implemented
 

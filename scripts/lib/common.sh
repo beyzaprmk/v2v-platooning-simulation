@@ -19,25 +19,6 @@ EXPECTED_OMNETPP_VERSION="6.2.0"
 EXPECTED_VEINS_VERSION="5.3.1"
 EXPECTED_PLEXE_VERSION="3.2"
 
-# Scenario registry: scenario id -> directory (relative to REPO_ROOT) and
-# OMNeT++ configuration name. Only scenarios listed here can be built or run.
-scenario_dir() {
-    case "$1" in
-        SCN-001) echo "omnetpp/simulations/baseline_cacc" ;;
-        WP3-SYNC-ACC|WP3-LEADER-BRAKING) echo "omnetpp/simulations/cacc_leader_maneuvers" ;;
-        *) return 1 ;;
-    esac
-}
-scenario_config() {
-    case "$1" in
-        SCN-001) echo "BaselineCACC" ;;
-        WP3-SYNC-ACC) echo "SinusoidalCACC" ;;
-        WP3-LEADER-BRAKING) echo "BrakingCACC" ;;
-        *) return 1 ;;
-    esac
-}
-KNOWN_SCENARIOS="SCN-001 WP3-SYNC-ACC WP3-LEADER-BRAKING"
-
 die() { echo "$(basename "$0"): error: $*" >&2; exit 1; }
 log() { echo "$(basename "$0"): $*" >&2; }
 
