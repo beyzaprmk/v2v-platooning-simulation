@@ -9,3 +9,10 @@ omnetpp/simulations/*/results/
 *.elog
 
 .DS_Store
+
+# Build products of scripts/build_library.sh
+/out/
+src/grad/Makefile
+src/grad/libv2vgrad.*
+*_m.cc
+*_m.h

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vehicle types and routes. Vehicles are inserted from OMNeT++ (GradTrafficManager),
+     not from this file. Route ids are picked by name in omnetpp.ini. -->
+<routes>
+    <!-- Plexe-controlled car: carFollowModel CC gives ACC/CACC/PLOEG/... -->
+    <vType id="vtypeauto" accel="2.5" decel="9.0" sigma="0.5" length="4" minGap="0" maxSpeed="1000" color="1,0,0" probability="1" tau="0.5" speedFactor="2"
+        carFollowModel="CC" tauEngine="0.5" omegaN="0.2" xi="1" c1="0.5" lanesCount="3" ccAccel="1.5" ploegKp="0.2" ploegKd="0.7" ploegH="0.5"
+        laneChangeModel="LC2013_CC" lcStrategic="5" lcCooperative="5" lcSpeedGain="5" lcKeepRight="5" />
+    <!-- normal (human-like) car, for cut-in or background traffic later -->
+    <vType id="vtypehuman" accel="2.6" decel="4.5" sigma="0.5" length="4" minGap="2.5" maxSpeed="36" color="0.6,0.6,0.6" carFollowModel="Krauss"/>
+
+    <route id="main"  edges="main0 main1 main2"/>
+    <route id="exit"  edges="main0 main1 offramp"/>
+    <route id="ramp"  edges="onramp main1 main2"/>
+</routes>

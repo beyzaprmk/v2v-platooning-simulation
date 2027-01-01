@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 3-lane highway with one on-ramp and one off-ramp (V2V platooning grad project) -->
+<nodes>
+    <node id="start"     x="0"    y="0"    type="priority"/>
+    <node id="merge"     x="800"  y="0"    type="priority"/>
+    <node id="diverge"   x="2000" y="0"    type="priority"/>
+    <node id="end"       x="6000" y="0"    type="priority"/>
+    <node id="rampStart" x="300"  y="-60"  type="priority"/>
+    <node id="exitEnd"   x="2600" y="-120" type="priority"/>
+</nodes>
