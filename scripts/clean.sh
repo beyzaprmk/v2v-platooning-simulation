@@ -4,7 +4,8 @@
 # Usage:
 #   scripts/clean.sh            remove OMNeT++ files that a manual run started
 #                               in a simulation directory may leave behind
-#                               (results/ and *.log there)
+#                               (results/ and *.log there), and the build
+#                               products of src/grad
 #   scripts/clean.sh --results  additionally delete <repo>/results/, the default
 #                               output location of earlier scripts/run.sh runs
 #
@@ -28,6 +29,10 @@ for d in "$REPO_ROOT"/omnetpp/simulations/*/; do
     [ -d "$d/results" ] && { log "removing $d/results"; rm -rf "$d/results"; }
     find "$d" -maxdepth 1 -name '*.log' -type f -print -delete
 done
+
+# Build products of scripts/build_library.sh
+rm -rf "$REPO_ROOT/out/grad"
+rm -f "$REPO_ROOT"/src/grad/Makefile "$REPO_ROOT"/src/grad/libv2vgrad.* "$REPO_ROOT"/src/grad/messages/*_m.cc "$REPO_ROOT"/src/grad/messages/*_m.h
 
 if [ "$remove_results" -eq 1 ] && [ -d "$REPO_ROOT/results" ]; then
     log "removing $REPO_ROOT/results"

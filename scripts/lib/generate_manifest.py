@@ -140,18 +140,20 @@ def main():
     ini_file = req["simulation"]["ini_file"]
     sim_dir = os.path.dirname(ini_file)
 
+    maneuvers = sim_dir == "omnetpp/simulations/platoon_maneuvers"
+    road = "highway" if maneuvers else "freeway"
     input_files = [
         ini_file,
         "veins/configurations/config.xml",
-        "sumo/configurations/freeway.sumo.cfg",
-        "sumo/configurations/freeway.gui.xml",
-        "sumo/networks/freeway.net.xml",
-        "sumo/routes/freeway.rou.xml",
+        f"sumo/configurations/{road}.sumo.cfg",
+        f"sumo/configurations/{road}.gui.xml",
+        f"sumo/networks/{road}.net.xml",
+        f"sumo/routes/{road}.rou.xml",
     ]
     baseline_ini = "omnetpp/simulations/baseline_cacc/omnetpp.ini"
-    if ini_file != baseline_ini and os.path.isfile(os.path.join(repo_root, baseline_ini)):
+    if not maneuvers and ini_file != baseline_ini and os.path.isfile(os.path.join(repo_root, baseline_ini)):
         input_files.append(baseline_ini)
-    ned = "omnetpp/ned/Platooning.ned"
+    ned = "omnetpp/ned/Grad.ned" if maneuvers else "omnetpp/ned/Platooning.ned"
     if os.path.isfile(os.path.join(repo_root, ned)):
         input_files.append(ned)
     inputs_sha256 = {}

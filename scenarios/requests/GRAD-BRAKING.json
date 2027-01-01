@@ -1,0 +1,25 @@
+{
+  "contract_id": "MSC-IC-001",
+  "contract_version": "1.0.0",
+  "run_id": "GRAD-BRAKING-seed0",
+  "scenario_id": "GRAD-BRAKING",
+  "seed": 0,
+  "execution_mode": "headless",
+  "simulation": {
+    "ini_file": "omnetpp/simulations/platoon_maneuvers/omnetpp.ini",
+    "config_name": "Braking",
+    "parameters": {}
+  },
+  "output_dir": "/tmp/v2v-runs/GRAD-BRAKING-seed0",
+  "evidence": {
+    "required_artifact_types": [
+      "omnetpp_vector",
+      "omnetpp_scalar"
+    ],
+    "required_telemetry_groups": [],
+    "optional_telemetry_groups": [
+      "vehicle_state",
+      "safety"
+    ]
+  }
+}

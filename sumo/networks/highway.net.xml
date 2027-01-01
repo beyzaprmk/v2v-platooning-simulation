@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-12-12 13:53:23 by Eclipse SUMO netconvert Version 1.22.0
+<netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
+
+    <input>
+        <node-files value="highway.nod.xml"/>
+        <edge-files value="highway.edg.xml"/>
+        <connection-files value="highway.con.xml"/>
+    </input>
+
+    <output>
+        <output-file value="highway.net.xml"/>
+    </output>
+
+    <junctions>
+        <no-turnarounds value="true"/>
+    </junctions>
+
+</netconvertConfiguration>
+-->
+
+<net version="1.20" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <location netOffset="0.00,120.00" convBoundary="0.00,0.00,6000.00,120.00" origBoundary="0.00,-120.00,6000.00,0.00" projParameter="!"/>
+
+    <edge id=":diverge_0" function="internal">
+        <lane id=":diverge_0_0" index="0" speed="31.95" length="24.33" shape="2027.68,112.00 2035.85,111.52 2042.35,110.39 2047.51,109.08 2051.61,108.05"/>
+    </edge>
+    <edge id=":diverge_1" function="internal">
+        <lane id=":diverge_1_0" index="0" speed="36.11" length="24.32" shape="2027.68,112.00 2052.00,112.00"/>
+        <lane id=":diverge_1_1" index="1" speed="36.11" length="24.32" shape="2027.68,115.20 2052.00,115.20"/>
+        <lane id=":diverge_1_2" index="2" speed="36.11" length="24.32" shape="2027.68,118.40 2052.00,118.40"/>
+    </edge>
+    <edge id=":merge_0" function="internal">
+        <lane id=":merge_0_0" index="0" speed="31.95" length="34.87" shape="716.22,108.33 721.62,109.16 729.78,110.39 739.82,111.51 750.86,112.00"/>
+    </edge>
+    <edge id=":merge_1" function="internal">
+        <lane id=":merge_1_0" index="0" speed="36.11" length="34.86" shape="716.00,112.00 750.86,112.00"/>
+        <lane id=":merge_1_1" index="1" speed="36.11" length="34.86" shape="716.00,115.20 750.86,115.20"/>
+        <lane id=":merge_1_2" index="2" speed="36.11" length="34.86" shape="716.00,118.40 750.86,118.40"/>
+    </edge>
+
+    <edge id="main0" from="start" to="merge" priority="10">
+        <lane id="main0_0" index="0" speed="36.11" length="716.00" shape="0.00,112.00 716.00,112.00"/>
+        <lane id="main0_1" index="1" speed="36.11" length="716.00" shape="0.00,115.20 716.00,115.20"/>
+        <lane id="main0_2" index="2" speed="36.11" length="716.00" shape="0.00,118.40 716.00,118.40"/>
+    </edge>
+    <edge id="main1" from="merge" to="diverge" priority="10">
+        <lane id="main1_0" index="0" speed="36.11" length="1276.83" shape="750.86,112.00 2027.68,112.00"/>
+        <lane id="main1_1" index="1" speed="36.11" length="1276.83" shape="750.86,115.20 2027.68,115.20"/>
+        <lane id="main1_2" index="2" speed="36.11" length="1276.83" shape="750.86,118.40 2027.68,118.40"/>
+    </edge>
+    <edge id="main2" from="diverge" to="end" priority="10">
+        <lane id="main2_0" index="0" speed="36.11" length="3948.00" shape="2052.00,112.00 6000.00,112.00"/>
+        <lane id="main2_1" index="1" speed="36.11" length="3948.00" shape="2052.00,115.20 6000.00,115.20"/>
+        <lane id="main2_2" index="2" speed="36.11" length="3948.00" shape="2052.00,118.40 6000.00,118.40"/>
+    </edge>
+    <edge id="offramp" from="diverge" to="exitEnd" priority="5">
+        <lane id="offramp_0" index="0" speed="27.78" length="558.93" shape="2051.61,108.05 2599.69,-1.57"/>
+    </edge>
+    <edge id="onramp" from="rampStart" to="merge" priority="5">
+        <lane id="onramp_0" index="0" speed="27.78" length="419.01" shape="300.19,58.41 716.22,108.33"/>
+    </edge>
+
+    <junction id="diverge" type="priority" x="2000.00" y="120.00" incLanes="main1_0 main1_1 main1_2" intLanes=":diverge_0_0 :diverge_1_0 :diverge_1_1 :diverge_1_2" shape="2052.00,120.00 2052.00,110.40 2051.92,109.62 2051.29,106.48 2046.30,107.58 2042.62,108.54 2039.58,109.32 2036.52,109.90 2032.77,110.27 2027.68,110.40 2027.68,120.00">
+        <request index="0" response="0000" foes="0000" cont="0"/>
+        <request index="1" response="0000" foes="0000" cont="0"/>
+        <request index="2" response="0000" foes="0000" cont="0"/>
+        <request index="3" response="0000" foes="0000" cont="0"/>
+    </junction>
+    <junction id="end" type="dead_end" x="6000.00" y="120.00" incLanes="main2_0 main2_1 main2_2" intLanes="" shape="6000.00,110.40 6000.00,120.00"/>
+    <junction id="exitEnd" type="dead_end" x="2600.00" y="0.00" incLanes="offramp_0" intLanes="" shape="2599.37,-3.14 2600.00,0.00"/>
+    <junction id="merge" type="priority" x="800.00" y="120.00" incLanes="onramp_0 main0_0 main0_1 main0_2" intLanes=":merge_0_0 :merge_1_0 :merge_1_1 :merge_1_2" shape="750.86,120.00 750.86,110.40 743.49,110.27 738.05,109.91 733.59,109.35 729.13,108.61 723.73,107.73 716.41,106.75 716.03,109.92 716.00,110.40 716.00,120.00">
+        <request index="0" response="1110" foes="1110" cont="0"/>
+        <request index="1" response="0000" foes="0001" cont="0"/>
+        <request index="2" response="0000" foes="0001" cont="0"/>
+        <request index="3" response="0000" foes="0001" cont="0"/>
+    </junction>
+    <junction id="rampStart" type="dead_end" x="300.00" y="60.00" incLanes="" intLanes="" shape="300.00,60.00 300.38,56.82"/>
+    <junction id="start" type="dead_end" x="0.00" y="120.00" incLanes="" intLanes="" shape="0.00,120.00 0.00,110.40"/>
+
+    <connection from="main0" to="main1" fromLane="0" toLane="0" via=":merge_1_0" dir="s" state="M"/>
+    <connection from="main0" to="main1" fromLane="1" toLane="1" via=":merge_1_1" dir="s" state="M"/>
+    <connection from="main0" to="main1" fromLane="2" toLane="2" via=":merge_1_2" dir="s" state="M"/>
+    <connection from="main1" to="offramp" fromLane="0" toLane="0" via=":diverge_0_0" dir="R" state="M"/>
+    <connection from="main1" to="main2" fromLane="0" toLane="0" via=":diverge_1_0" dir="s" state="M"/>
+    <connection from="main1" to="main2" fromLane="1" toLane="1" via=":diverge_1_1" dir="s" state="M"/>
+    <connection from="main1" to="main2" fromLane="2" toLane="2" via=":diverge_1_2" dir="s" state="M"/>
+    <connection from="onramp" to="main1" fromLane="0" toLane="0" via=":merge_0_0" dir="s" state="m"/>
+
+    <connection from=":diverge_0" to="offramp" fromLane="0" toLane="0" dir="R" state="M"/>
+    <connection from=":diverge_1" to="main2" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":diverge_1" to="main2" fromLane="1" toLane="1" dir="s" state="M"/>
+    <connection from=":diverge_1" to="main2" fromLane="2" toLane="2" dir="s" state="M"/>
+    <connection from=":merge_0" to="main1" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":merge_1" to="main1" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":merge_1" to="main1" fromLane="1" toLane="1" dir="s" state="M"/>
+    <connection from=":merge_1" to="main1" fromLane="2" toLane="2" dir="s" state="M"/>
+
+</net>

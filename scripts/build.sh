@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Build and validate a simulation configuration.
 #
-# This milestone uses the controllers, protocols and applications compiled
-# into the installed Plexe 3.2 and Veins 5.3.1 libraries; the repository has no
-# C++ code of its own in the build yet (the files under src/ are empty
-# placeholders and are not compiled). "Build" therefore means:
+# Controllers and protocols come from the installed Plexe 3.2 and Veins 5.3.1
+# libraries. The platoon maneuvers in src/grad are this repository's own C++
+# and are compiled into a separate library; Plexe itself is not modified. Steps:
 #   1. check the toolchain (scripts/environment_check.sh),
-#   2. load the Veins and Plexe libraries, the NED files and the scenario's
+#   2. compile src/grad (scripts/build_library.sh),
+#   3. load the Veins and Plexe libraries, the NED files and the scenario's
 #      omnetpp.ini with opp_run, and check that the scenario configuration
 #      expands to the expected number of runs.
 # Any failure stops the script with a non-zero exit status.
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
         --request)    request_file="${2:?--request needs a value}"; shift 2 ;;
         --ini-file)   ini_file="${2:?--ini-file needs a value}"; shift 2 ;;
         --config)     config_name="${2:?--config needs a value}"; shift 2 ;;
-        -h|--help)    sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help)    sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown argument '$1' (see --help)" ;;
     esac
 done
@@ -49,14 +49,17 @@ fi
 
 sim_dir="$REPO_ROOT/$(dirname "$ini_file")"
 
-log "step 1/2: toolchain check"
+log "step 1/3: toolchain check"
 if ! "$REPO_ROOT/scripts/environment_check.sh"; then
     [ "${V2V_ALLOW_VERSION_MISMATCH:-0}" = "1" ] || die "toolchain check failed"
     log "warning: toolchain check failed; continuing because V2V_ALLOW_VERSION_MISMATCH=1"
 fi
 setup_toolchain_env || die "cannot set up SUMO/OMNeT++ environment"
 
-log "step 2/2: validating $config_name ($ini_file)"
+log "step 2/3: compiling src/grad"
+"$REPO_ROOT/scripts/build_library.sh" >&2 || die "compiling src/grad failed"
+
+log "step 3/3: validating $config_name ($ini_file)"
 out="$(cd "$sim_dir" && opp_run_plexe -u Cmdenv -c "$config_name" -q numruns 2>&1)" \
     || { echo "$out" >&2; die "opp_run could not load config '$config_name' from $ini_file"; }
 n="$(echo "$out" | sed -n 's/^Number of runs: \([0-9][0-9]*\)$/\1/p' | tail -n 1)"

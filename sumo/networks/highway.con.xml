@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<connections>
+    <!-- on-ramp feeds the rightmost lane -->
+    <connection from="onramp" to="main1" fromLane="0" toLane="0"/>
+    <connection from="main0" to="main1" fromLane="0" toLane="0"/>
+    <connection from="main0" to="main1" fromLane="1" toLane="1"/>
+    <connection from="main0" to="main1" fromLane="2" toLane="2"/>
+    <!-- only the rightmost lane can take the exit -->
+    <connection from="main1" to="offramp" fromLane="0" toLane="0"/>
+    <connection from="main1" to="main2" fromLane="0" toLane="0"/>
+    <connection from="main1" to="main2" fromLane="1" toLane="1"/>
+    <connection from="main1" to="main2" fromLane="2" toLane="2"/>
+</connections>

@@ -51,12 +51,19 @@ plexe_version()   { [ -x "$PLEXE_HOME/print-plexe-version" ] && (cd "$PLEXE_HOME
 VEINS_LIB="$VEINS_HOME/src/veins"
 PLEXE_LIB="$PLEXE_HOME/src/plexe"
 
-# NED search path: Veins, Plexe, and this repository's NED folder.
-ned_path() { echo "$VEINS_HOME/src/veins;$PLEXE_HOME/src/plexe;$REPO_ROOT/omnetpp/ned"; }
+# This repository's own C++ modules (src/grad), built by scripts/build_library.sh.
+GRAD_LIB="$REPO_ROOT/src/grad/v2vgrad"
+grad_lib_built() { [ -f "$REPO_ROOT/src/grad/libv2vgrad.so" ] || [ -f "$REPO_ROOT/src/grad/libv2vgrad.dylib" ]; }
+
+# NED search path: Veins, Plexe, and this repository's NED folders.
+ned_path() { echo "$VEINS_HOME/src/veins;$PLEXE_HOME/src/plexe;$REPO_ROOT/omnetpp/ned;$REPO_ROOT/src/grad"; }
 
 # opp_run with the Veins and Plexe libraries and NED folders, the same set
-# that Plexe's own bin/plexe_run uses, plus this repository's NED folder.
+# that Plexe's own bin/plexe_run uses, plus this repository's NED folders and,
+# if it has been built, its library.
 opp_run_plexe() {
-    opp_run -l "$VEINS_LIB" -l "$PLEXE_LIB" -n "$(ned_path)" \
+    local own_lib=()
+    if grad_lib_built; then own_lib=(-l "$GRAD_LIB"); fi
+    opp_run -l "$VEINS_LIB" -l "$PLEXE_LIB" "${own_lib[@]+"${own_lib[@]}"}" -n "$(ned_path)" \
         --image-path="$VEINS_HOME/images;$PLEXE_HOME/images" "$@"
 }

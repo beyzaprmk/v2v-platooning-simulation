@@ -93,6 +93,11 @@ setup_toolchain_env || die "cannot set up SUMO/OMNeT++ environment (run scripts/
 command -v sumo >/dev/null 2>&1 || die "sumo not found"
 command -v opp_run >/dev/null 2>&1 || die "opp_run not found"
 
+# --- Scenarios that use this repository's C++ modules need the library ---
+if [ "$(basename "$sim_dir")" = "platoon_maneuvers" ] && ! grad_lib_built; then
+    die "project library not built; run scripts/build.sh --request '$request_file' first"
+fi
+
 # --- Validate config section exists ---
 validate_out="$(cd "$sim_dir" && opp_run_plexe -u Cmdenv -c "$config_name" -q numruns 2>&1)" \
     || { echo "$validate_out" >&2; die "opp_run could not load config '$config_name' from $ini_file"; }
@@ -144,7 +149,9 @@ fi
 
 # --- Generate MSC-IC-001 simulation manifest ---
 # Build the full command for provenance recording
-full_command=("opp_run" "-l" "$VEINS_LIB" "-l" "$PLEXE_LIB" "-n" "$(ned_path)" "${opp_args[@]}")
+own_lib=()
+if grad_lib_built; then own_lib=("-l" "$GRAD_LIB"); fi
+full_command=("opp_run" "-l" "$VEINS_LIB" "-l" "$PLEXE_LIB" "${own_lib[@]+"${own_lib[@]}"}" "-n" "$(ned_path)" "${opp_args[@]}")
 
 MANIFEST_STARTED_AT="$started_utc" \
 MANIFEST_COMPLETED_AT="$finished_utc" \

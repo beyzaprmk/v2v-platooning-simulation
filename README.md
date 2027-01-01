@@ -14,6 +14,7 @@ and Plexe 3.2.
 | CAM, CACC-to-ACC fallback | **designed** ([decisions](docs/architecture/decisions.md)); implementation blocked on open decisions ([design §10](docs/architecture/wp3-control-and-messaging-design.md#10-open-decisions-blocking-items)) |
 | DENM, emergency logic | **blocked** on open decisions |
 | SCN-002 … SCN-007 | not started |
+| GRAD-* platoon maneuvers (11 scenarios: join, leave, merge, exit, braking comparison) | **implemented and executed**, one seed, no packet loss (see [platoon maneuvers](docs/platoon-maneuvers.md)) |
 
 SCN-001 is the Plexe 3.2 `examples/platooning` scenario (`SimpleScenario`,
 8 vehicles, leader at constant 100 km/h), restricted to its CACC iteration.
@@ -26,8 +27,9 @@ the verified actuator lag and the blocked items, is described in
 Approved architectural decisions: [docs/architecture/decisions.md](docs/architecture/decisions.md).
 Experiment designs (not yet executable): [docs/experiments/](docs/experiments/).
 Apart from the header-only LPF (`src/cacc/FirstOrderLowPassFilter.h`, covered
-by a unit test, not used by any scenario), the C++ files under `src/` are
-still empty placeholders and are not compiled.
+by a unit test, not used by any scenario) and the platoon maneuvers in
+`src/grad/`, the C++ files under `src/` are still empty placeholders and are
+not compiled.
 
 ## Requirements
 
@@ -113,6 +115,10 @@ Export vectors with OMNeT++'s tool, e.g.
 | `sumo/networks/`, `sumo/routes/`, `sumo/configurations/` | freeway network, platoon vehicle type and route, SUMO config (from Plexe) |
 | `veins/configurations/config.xml` | 802.11p PHY decider and path-loss model (from Plexe) |
 | `scripts/` | `environment_check.sh`, `build.sh`, `run.sh`, `clean.sh`, `lib/common.sh` (shared setup, scenario registry) |
+| `src/grad/` | platoon maneuvers and V2V-fed CACC app; built as `libv2vgrad` by `scripts/build_library.sh` |
+| `omnetpp/simulations/platoon_maneuvers/omnetpp.ini` | the 11 GRAD-* configurations |
+| `tools/` | `summary.py`, `fcd_gaps.py` (read one run), `carla/replay_fcd.py` (replay a run in CARLA 0.9.11) |
+| `docker/v2v/` | Dockerfile of the `v2v` container, see [docs/setup.md](docs/setup.md) |
 | `src/` | `cacc/FirstOrderLowPassFilter.h` (LPF equation, not integrated); otherwise empty placeholders for planned messaging, safety and FSM modules (not built) |
 | `tests/integration/test_actuator_lag.sh` | checks that the SUMO first-order actuator lag is active (exit 0 = pass) |
 | `tests/unit/run_unit_tests.sh` | builds and runs the C++ unit tests (LPF equation); needs only a C++17 compiler (exit 0 = pass) |
