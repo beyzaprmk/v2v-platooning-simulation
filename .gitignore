@@ -16,3 +16,6 @@ src/grad/Makefile
 src/grad/libv2vgrad.*
 *_m.cc
 *_m.h
+
+# Window settings saved by Qtenv (scripts/run_gui.sh)
+.qtenvrc
